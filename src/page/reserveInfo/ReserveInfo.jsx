@@ -92,11 +92,11 @@ const ReserveInfo = () => {
                                         </div>
                                         <div className="reserve-row">
                                             <span className="reserve-label">예약 좌석</span>
-                                            <span className="reserve-value">{reserve.reservedSeat.join(", ")}</span>
+                                            <span className="reserve-value">{reserve.seatNumbers.join(", ")}</span>
                                         </div>
                                         <div className="reserve-row">
                                             <span className="reserve-label">예약 인원</span>
-                                            <span className="reserve-value">{reserve.reservedSeat.length}명</span>
+                                            <span className="reserve-value">{reserve.seatNumbers.length}명</span>
                                         </div>
                                         <div className="reserve-row">
                                             <span className="reserve-label">총 금액</span>
