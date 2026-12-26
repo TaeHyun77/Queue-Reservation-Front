@@ -1,6 +1,7 @@
 import Cookies from 'js-cookie';
 import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { QUEUE_BASE_URL } from "../api/api";
 import * as auth from "../api/auth";
 import { LoginContext } from "../contexts/LoginContextProvider";
 import Header from "../page/header/Header";
@@ -65,7 +66,6 @@ const CountdownButton = ({ openAt, onReserve }) => {
     );
 };
 
-const QUEUE_BASE_URL = "http://localhost:8079";
 const MAX_COOKIE_RETRY = 3;
 const COOKIE_RETRY_DELAY_MS = 1000;
 

@@ -2,6 +2,7 @@ import Cookies from 'js-cookie';
 import { useContext, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { v4 as uuidv4 } from 'uuid';
+import { RESERVE_BASE_URL } from "../api/api";
 import * as auth from "../api/auth";
 import { LoginContext } from "../contexts/LoginContextProvider";
 import Header from "../page/header/Header";
@@ -58,7 +59,7 @@ const Payment = () => {
         const handleBeforeUnload = () => {
             if (paymentDoneRef.current) return;
             const accessToken = Cookies.get('accessToken');
-            fetch('http://localhost:8080/reserve/release', {
+            fetch(`${RESERVE_BASE_URL}/reserve/release`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
