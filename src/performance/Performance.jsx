@@ -85,6 +85,12 @@ const clearQueueStorage = (userId) => {
     }
 };
 
+// 예약 서버는 입장 토큰(JWT)의 만료 시각으로 검사하므로, 화면의 남은 시간도 같은 값을 쓴다
+const readTokenExpireAt = (userId) => {
+    const payload = Cookies.get(`reserve-user-access-cookie-${userId}`).split('.')[1];
+    return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000;
+};
+
 const Performance = () => {
     const navigate = useNavigate();
 
@@ -238,6 +244,7 @@ const Performance = () => {
             try {
                 localStorage.removeItem("is_waiting");
                 await createQueueCookieWithRetry(queueType, userId);
+                localStorage.setItem('expireTime', readTokenExpireAt(userId));
                 setConfirmed(true);
 
                 const currentPerformanceId = performanceId || localStorage.getItem("performance_id");
