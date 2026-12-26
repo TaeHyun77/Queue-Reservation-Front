@@ -1,7 +1,14 @@
+import Cookies from 'js-cookie';
 import api from './api';
 
 // 대기열 서비스는 별도 포트(8079)를 사용 - 나머지 API는 api 인스턴스 기본값(8080)
 const QUEUE_BASE_URL = 'http://localhost:8079';
+
+// 대기열 서버가 쿠키로 준 입장 토큰을 예약 서버가 검사할 수 있도록 헤더로 보낸다
+const queueTokenHeader = () => {
+    const token = Cookies.get(`reserve-user-access-cookie-${localStorage.getItem('user_id')}`);
+    return token ? { 'X-Queue-Token': token } : {};
+};
 
 
 // --- 유저 ---
@@ -41,7 +48,8 @@ export const performanceScheduleListByVenueId = (venueId) => api.get(`/reserve/p
 export const performanceScheduleList = (venueId, performanceId) => api.get(`/reserve/performanceSchedule/get/list/${venueId}/${performanceId}`);
 
 // 좌석 목록
-export const seatList = (screenInfoId) => api.get(`/reserve/seat/get/list/${screenInfoId}`);
+export const seatList = (screenInfoId) =>
+    api.get(`/reserve/seat/get/list/${screenInfoId}`, { headers: queueTokenHeader() });
 
 // 좌석 가격
 export const seatPrice = (performanceId) => api.get(`/reserve/seat/price/${performanceId}`);
@@ -52,7 +60,7 @@ export const seatPrice = (performanceId) => api.get(`/reserve/seat/price/${perfo
 
 // 좌석 선점 (결제창 진입 전 호출, 응답: { heldUntil })
 export const holdSeats = (body) =>
-    api.post('/reserve/hold', body);
+    api.post('/reserve/hold', body, { headers: queueTokenHeader() });
 
 // 결제 확정 (idempotency-key 헤더 필수, 재시도 시 같은 키 재사용)
 export const confirmReservation = (body, headers = {}) =>
