@@ -117,7 +117,7 @@ const Performance = () => {
                 if (!grouped.has(perfId)) {
                     grouped.set(perfId, { ...item.performance, schedules: [] });
                 }
-                grouped.get(perfId).schedules.push({ scheduleId: item.id, startTime: item.startTime });
+                grouped.get(perfId).schedules.push({ startTime: item.startTime });
             });
 
             setPerformanceList([...grouped.values()]);
@@ -142,7 +142,7 @@ const Performance = () => {
         }
     };
 
-    const registerUser = async (performance_id, scheduleId) => {
+    const registerUser = async (performance_id) => {
         if (!isLogin) {
             alert("예매 시 로그인이 필요합니다.");
             return;
@@ -151,7 +151,8 @@ const Performance = () => {
         const confirm = window.confirm("예매 하시겠습니까?");
         if (!confirm) return;
     
-        const queueType = `reserve_${scheduleId}`;
+        // 회차로 나누면 같은 공연도 공연장마다 대기열이 달라지므로 공연마다 하나만 둔다
+        const queueType = `performance_${performance_id}`;
     
         try {
             const body = {
@@ -409,7 +410,7 @@ const Performance = () => {
 
                                 <CountdownButton
                                     scheduleList={performance.schedules}
-                                    onReserve={() => registerUser(performance.id, performance.schedules[0].scheduleId)}
+                                    onReserve={() => registerUser(performance.id)}
                                 />
                             </div>
                         ))}
