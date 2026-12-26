@@ -99,7 +99,7 @@ export const cancelQueue = (body) => {
 
 // 토큰 유효성 검사
 export const tokenValidation = (body, token) => api.post(
-    `/queue/isValidateToken/${token}`, body, { baseURL: QUEUE_BASE_URL }
+    '/queue/isValidateToken', body, { headers: { 'X-Queue-Token': token }, baseURL: QUEUE_BASE_URL }
 );
 
 // 토큰 쿠키 저장
