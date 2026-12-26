@@ -79,7 +79,9 @@ const Payment = () => {
         };
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const price = (seatsInfo?.seatAmount ?? 0) * (seatsInfo?.personCount ?? 0);
+    // 인원 수보다 적은 좌석을 고를 수 있으므로 서버와 같이 좌석 수로 계산한다
+    const seatCount = seatsInfo?.seats?.length ?? 0;
+    const price = (seatsInfo?.seatAmount ?? 0) * seatCount;
     const discount = useReward ? Math.min(userInfo?.reward ?? 0, price) : 0;
     const finalPrice = price - discount;
 
@@ -182,7 +184,7 @@ const Payment = () => {
                             </div>
                             <div className="payment-row">
                                 <span className="payment-label">좌석 금액</span>
-                                <span className="payment-value">{seatsInfo?.seatAmount?.toLocaleString()}원 × {seatsInfo?.personCount}</span>
+                                <span className="payment-value">{seatsInfo?.seatAmount?.toLocaleString()}원 × {seatCount}</span>
                             </div>
                         </div>
                     </div>
