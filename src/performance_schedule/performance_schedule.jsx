@@ -189,6 +189,7 @@ const PerformanceSchedule = () => {
                                         return (
                                             <Link
                                                 to={`/seat/${reserveQueueType}/${screen.id}`}
+                                                state={{ seatAmount: screen.performance.price }}
                                                 key={screen.id}
                                                 className="screen-card-link"
                                             >

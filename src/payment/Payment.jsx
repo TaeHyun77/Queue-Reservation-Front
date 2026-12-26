@@ -95,6 +95,13 @@ const Payment = () => {
         if (userId) Cookies.remove(`reserve-user-access-cookie-${userId}`);
     };
 
+    // 좌석 화면은 가격을 직접 조회하지 않으므로 돌아갈 때도 가격을 넘겨준다
+    const backToSeatSelection = () => {
+        navigate(`/seat/${seatsInfo.queueType}/${seatsInfo.performanceScheduleId}`, {
+            state: { seatAmount: seatsInfo.seatAmount },
+        });
+    };
+
     const handlePayment = async () => {
         if (holdExpired || isLoading) return;
         if (!window.confirm("결제 하시겠습니까?")) return;
@@ -123,7 +130,7 @@ const Payment = () => {
                 alert("선점 시간이 만료됐습니다. 좌석을 다시 선택해주세요.");
                 // hold가 이미 없으므로 release 불필요
                 paymentDoneRef.current = true;
-                navigate(`/seat/${seatsInfo.queueType}/${seatsInfo.performanceScheduleId}`);
+                backToSeatSelection();
             } else if (code === 'NOT_ENOUGH_CREDIT') {
                 alert("잔액이 부족합니다. 다시 시도해주세요.");
             } else {
@@ -221,7 +228,7 @@ const Payment = () => {
                             </p>
                             <button
                                 className="payment-submit-btn"
-                                onClick={() => navigate(`/seat/${seatsInfo.queueType}/${seatsInfo.performanceScheduleId}`)}
+                                onClick={backToSeatSelection}
                             >
                                 좌석 다시 선택
                             </button>

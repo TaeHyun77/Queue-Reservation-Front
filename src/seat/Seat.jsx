@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useContext } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { LoginContext } from "../contexts/LoginContextProvider";
 import { ReservationFlowContext } from "../contexts/ReservationFlowGuard";
 import Header from "../page/header/Header";
@@ -7,19 +7,27 @@ import * as auth from "../api/auth";
 import "./Seat.css";
 
 const Seat = () => {
+    const location = useLocation();
     const navigate = useNavigate();
     const { isLogin, authReady, userInfo } = useContext(LoginContext);
     const { secondsLeft } = useContext(ReservationFlowContext);
     const { queueType, performanceScheduleId } = useParams();
+    // 좌석 목록 응답에는 가격이 없으므로 이전 화면이 넘겨준 값을 사용한다
+    const seatAmount = location.state?.seatAmount;
 
     useEffect(() => {
         if (authReady && !isLogin) navigate("/");
     }, [authReady, isLogin, navigate]);
 
+    // 주소나 새 탭으로 바로 들어오면 가격을 알 수 없으므로 첫 화면으로 보낸다.
+    // navigate를 쓰면 예매 이탈로 처리되어 원래 탭의 입장까지 취소되므로 페이지를 새로 연다
+    useEffect(() => {
+        if (seatAmount === undefined) window.location.replace("/");
+    }, [seatAmount]);
+
     const [seatMap, setSeatMap] = useState(new Map());
     const [selectedSeats, setSelectedSeats] = useState([]);
     const [personCount, setPersonCount] = useState(1);
-    const [seatAmount, setSeatAmount] = useState(0);
     const [isHolding, setIsHolding] = useState(false);
 
     const totalRows = 5;
@@ -54,11 +62,6 @@ const Seat = () => {
                 map.set(seat.seatNumber, seat);
             });
             setSeatMap(map);
-
-            if (data.length > 0) {
-                const price = data[0]?.performanceSchedule?.performance?.price;
-                setSeatAmount(price ?? 0);
-            }
         } catch (error) {
             console.error("좌석 리스트 조회 실패:", error);
         }
@@ -117,6 +120,8 @@ const Seat = () => {
     useEffect(() => {
         getSeatList();
     }, []);
+
+    if (seatAmount === undefined) return null;
 
     const totalPrice = selectedSeats.length * seatAmount;
 
