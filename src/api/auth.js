@@ -12,6 +12,9 @@ export const login = (username, password) =>
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
     });
 
+// 로그아웃
+export const logout = () => api.post('/reserve/logout');
+
 // 회원가입
 export const join = (data) => api.post('/reserve/member/create', data);
 

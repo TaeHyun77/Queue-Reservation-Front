@@ -98,14 +98,25 @@ const LoginContextProvider = ({ children }) => {
   };
 
   // 로그아웃 요청
-  const logout = () => {
+  const logout = async () => {
     const check = window.confirm("로그아웃 하시겠습니까 ?");
 
-    if (check) {
-      alert("로그아웃 되었습니다.")
-      logoutSetting();
-      navigate("/");
+    if (!check) return;
+
+    try {
+      await auth.logout();
+    } catch (error) {
+      // 400은 쓸 수 있는 refresh 토큰이 이미 없다는 뜻이므로 화면만 정리하면 된다
+      // 그 외에는 토큰이 살아 있을 수 있어, 로그아웃된 것처럼 보이지 않게 로그인 상태를 유지한다
+      if (error.response?.status !== 400) {
+        alert("로그아웃하지 못했습니다. 잠시 후 다시 시도해주세요.");
+        return;
+      }
     }
+
+    alert("로그아웃 되었습니다.");
+    logoutSetting();
+    navigate("/");
   };
 
   // 로그아웃 세팅
