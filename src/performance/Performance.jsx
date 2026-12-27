@@ -1,5 +1,5 @@
 import Cookies from 'js-cookie';
-import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import * as auth from "../api/auth";
 import { LoginContext } from "../contexts/LoginContextProvider";
@@ -18,24 +18,21 @@ const formatDuration = (minutes) => {
     return `${h}시간 ${m}분`;
 };
 
-const CountdownButton = ({ scheduleList = [], onReserve }) => {
-    const earliestTime = useMemo(() => {
-        const list = scheduleList;
-        if (list.length === 0) return null;
-        return Math.min(...list.map(ps => new Date(ps.startTime).getTime()));
-    }, [scheduleList]);
+const CountdownButton = ({ openAt, onReserve }) => {
+    // 오픈 시각이 없는 공연은 제한 없이 예매할 수 있다
+    const openTime = openAt ? new Date(openAt).getTime() : null;
 
-    const [canReserve, setCanReserve] = useState(!earliestTime || earliestTime <= Date.now());
+    const [canReserve, setCanReserve] = useState(!openTime || openTime <= Date.now());
     const [timeLeft, setTimeLeft] = useState('');
 
     useEffect(() => {
-        if (!earliestTime || earliestTime <= Date.now()) {
+        if (!openTime || openTime <= Date.now()) {
             setCanReserve(true);
             return;
         }
 
         const update = () => {
-            const diff = earliestTime - Date.now();
+            const diff = openTime - Date.now();
             if (diff <= 0) {
                 setCanReserve(true);
                 return;
@@ -50,7 +47,7 @@ const CountdownButton = ({ scheduleList = [], onReserve }) => {
         update();
         const interval = setInterval(update, 1000);
         return () => clearInterval(interval);
-    }, [earliestTime]);
+    }, [openTime]);
 
     if (canReserve) {
         return (
@@ -62,7 +59,7 @@ const CountdownButton = ({ scheduleList = [], onReserve }) => {
 
     return (
         <div className="performance-countdown">
-            <p className="performance-countdown-date">🗓 {formatDate(new Date(earliestTime))} 오픈</p>
+            <p className="performance-countdown-date">🗓 {formatDate(new Date(openTime))} 오픈</p>
             <p className="performance-countdown-timer">⏱ {timeLeft}</p>
         </div>
     );
@@ -118,13 +115,7 @@ const Performance = () => {
             console.log(response.data)
 
             const grouped = new Map();
-            response.data.forEach(item => {
-                const perfId = item.performance.id;
-                if (!grouped.has(perfId)) {
-                    grouped.set(perfId, { ...item.performance, schedules: [] });
-                }
-                grouped.get(perfId).schedules.push({ startTime: item.startTime });
-            });
+            response.data.forEach(({ performance }) => grouped.set(performance.id, performance));
 
             setPerformanceList([...grouped.values()]);
         } catch (error) {
@@ -416,7 +407,7 @@ const Performance = () => {
                                 </div>
 
                                 <CountdownButton
-                                    scheduleList={performance.schedules}
+                                    openAt={performance.openAt}
                                     onReserve={() => registerUser(performance.id)}
                                 />
                             </div>
