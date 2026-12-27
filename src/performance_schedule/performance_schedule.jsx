@@ -68,7 +68,6 @@ const PerformanceSchedule = () => {
 
         removeAllowUser(user_id, queueType)
 
-        sessionStorage.removeItem(`timerStarted_${user_id}`)
         localStorage.removeItem('user_id')
         localStorage.removeItem('expireTime')
         localStorage.removeItem('reserve_queue_type')
@@ -127,18 +126,6 @@ const PerformanceSchedule = () => {
             navigate('/')
         }
     }
-
-    useEffect(() => {
-        const user_id = localStorage.getItem('user_id')
-        const sessionKey = `timerStarted_${user_id}`
-        const alreadyStarted = sessionStorage.getItem(sessionKey)
-
-        if (!alreadyStarted) {
-            const newExpire = Date.now() + 600_000
-            localStorage.setItem('expireTime', newExpire.toString())
-            sessionStorage.setItem(sessionKey, 'true')
-        }
-    }, [])
 
     useEffect(() => {
         verifyToken()

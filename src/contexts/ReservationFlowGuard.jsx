@@ -27,7 +27,6 @@ const ReservationFlowGuard = ({ children }) => {
 
         auth.cancelQueue({ userId, queueType }).catch(() => {});
 
-        sessionStorage.removeItem(`timerStarted_${userId}`);
         localStorage.removeItem('user_id');
         localStorage.removeItem('expireTime');
         localStorage.removeItem('reserve_queue_type');

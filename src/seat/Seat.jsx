@@ -52,6 +52,12 @@ const Seat = () => {
         }
     };
 
+    // 예약 서버가 입장 토큰을 거절하면(403) 대기열을 다시 거쳐야 하므로 첫 화면으로 보낸다
+    const handleEntryRejected = () => {
+        alert("입장 시간이 지났거나 입장 정보가 올바르지 않습니다. 다시 예매해주세요.");
+        navigate("/");
+    };
+
     const getSeatList = async () => {
         try {
             const response = await auth.seatList(performanceScheduleId);
@@ -64,6 +70,7 @@ const Seat = () => {
             setSeatMap(map);
         } catch (error) {
             console.error("좌석 리스트 조회 실패:", error);
+            if (error.response?.status === 403) handleEntryRejected();
         }
     };
 
@@ -94,6 +101,10 @@ const Seat = () => {
             });
         } catch (e) {
             const status = e.response?.status;
+            if (status === 403) {
+                handleEntryRejected();
+                return;
+            }
             const code = e.response?.data?.code ?? e.response?.data?.message ?? e.response?.data;
             if (status === 409 || code === 'SEAT_ALREADY_HELD') {
                 alert("이미 선택된 좌석입니다. 좌석을 다시 선택해주세요.");
