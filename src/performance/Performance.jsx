@@ -1,6 +1,7 @@
 import Cookies from 'js-cookie';
 import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { QUEUE_BASE_URL } from "../api/api";
 import * as auth from "../api/auth";
 import { LoginContext } from "../contexts/LoginContextProvider";
 import Header from "../page/header/Header";
@@ -65,7 +66,6 @@ const CountdownButton = ({ openAt, onReserve }) => {
     );
 };
 
-const QUEUE_BASE_URL = "http://localhost:8079";
 const MAX_COOKIE_RETRY = 3;
 const COOKIE_RETRY_DELAY_MS = 1000;
 
@@ -207,9 +207,9 @@ const Performance = () => {
 
         const queueType = reserveQueueType.split(":")[0];
 
-        const sse = new EventSource(
-            `${QUEUE_BASE_URL}/queue/stream?queueType=${queueType}&userId=${userId}`
-        );
+        // 아이디에 쓸 수 있는 ^ 같은 문자는 그대로 넣으면 서버가 잘못된 주소로 거절하므로 인코딩한다
+        const params = new URLSearchParams({ queueType, userId });
+        const sse = new EventSource(`${QUEUE_BASE_URL}/queue/stream?${params}`);
 
         sse.onopen = () => console.log("SSE 연결 성공!");
 

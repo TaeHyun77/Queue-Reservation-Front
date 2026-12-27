@@ -1,8 +1,5 @@
 import Cookies from 'js-cookie';
-import api from './api';
-
-// 대기열 서비스는 별도 포트(8079)를 사용 - 나머지 API는 api 인스턴스 기본값(8080)
-const QUEUE_BASE_URL = 'http://localhost:8079';
+import api, { QUEUE_BASE_URL } from './api';
 
 // 대기열 서버가 쿠키로 준 입장 토큰을 예약 서버가 검사할 수 있도록 헤더로 보낸다
 const queueTokenHeader = () => {
@@ -99,7 +96,7 @@ export const cancelQueue = (body) => {
 
 // 토큰 유효성 검사
 export const tokenValidation = (body, token) => api.post(
-    `/queue/isValidateToken/${token}`, body, { baseURL: QUEUE_BASE_URL }
+    '/queue/isValidateToken', body, { headers: { 'X-Queue-Token': token }, baseURL: QUEUE_BASE_URL }
 );
 
 // 토큰 쿠키 저장

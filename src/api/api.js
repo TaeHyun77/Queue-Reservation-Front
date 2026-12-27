@@ -1,6 +1,12 @@
 import axios from 'axios';
 import Cookies from 'js-cookie';
 
+// 빌드한 화면은 nginx가 두 서버와 같은 주소로 제공하므로 경로만 쓴다.
+// npm start로 개발할 때는 화면의 주소가 달라 서버 주소를 직접 적는다.
+const isDevelopment = process.env.NODE_ENV === 'development';
+export const RESERVE_BASE_URL = isDevelopment ? 'http://localhost:8080' : '';
+export const QUEUE_BASE_URL = isDevelopment ? 'http://localhost:8079' : '';
+
 const PUBLIC_URLS = [
   '/reserve/login',
   '/reserve/member/create',
@@ -11,12 +17,12 @@ const PUBLIC_URLS = [
 const isPublicUrl = (url) => PUBLIC_URLS.some(u => url?.includes(u));
 
 const api = axios.create({
-  baseURL: 'http://localhost:8080',
+  baseURL: RESERVE_BASE_URL,
   withCredentials: true,
 });
 
 const reTokenApi = axios.create({
-  baseURL: 'http://localhost:8080',
+  baseURL: RESERVE_BASE_URL,
   withCredentials: true,
 });
 
