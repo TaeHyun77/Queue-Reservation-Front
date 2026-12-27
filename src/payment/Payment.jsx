@@ -91,7 +91,7 @@ const Payment = () => {
         const userId = localStorage.getItem('user_id');
         const queueType = seatsInfo.queueType?.split(":")[0];
         if (userId && queueType) {
-            auth.cancelQueue({ userId, queueType }).catch(() => {});
+            auth.cancelQueue({ queueType }).catch(() => {});
         }
         localStorage.removeItem('user_id');
         localStorage.removeItem('expireTime');

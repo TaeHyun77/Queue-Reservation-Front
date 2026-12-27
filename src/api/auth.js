@@ -83,6 +83,7 @@ export const getMyReservations = () => api.get(`/reserve/get/list`);
 
 
 // --- 대기열 ---
+// 대기열 서버는 로그인 토큰으로 사용자를 확인하므로 userId를 보내지 않는다
 
 // 대기열 등록
 export const register = (body, headers = {}) => {
@@ -100,13 +101,13 @@ export const tokenValidation = (body, token) => api.post(
 );
 
 // 토큰 쿠키 저장
-export const createQueueCookie = (queueType, userId) =>
+export const createQueueCookie = (queueType) =>
     api.get('/queue/create/cookie', {
-        params: { queueType, userId },
+        params: { queueType },
         withCredentials: true,
         baseURL: QUEUE_BASE_URL,
     });
 
 // 새로고침 시 대기열 맨 뒤로 이동 — SSE 연결 전에 호출해야 init이 밀린 순번을 전달함
-export const moveToTail = (queueType, userId) =>
-    api.post('/queue/move-to-tail', { queueType, userId }, { baseURL: QUEUE_BASE_URL });
+export const moveToTail = (queueType) =>
+    api.post('/queue/move-to-tail', { queueType }, { baseURL: QUEUE_BASE_URL });

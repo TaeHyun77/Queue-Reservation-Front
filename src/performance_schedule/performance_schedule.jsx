@@ -66,7 +66,7 @@ const PerformanceSchedule = () => {
         const user_id = localStorage.getItem('user_id')
         const queueType = reserveQueueType?.split(":")[0]
 
-        removeAllowUser(user_id, queueType)
+        removeAllowUser(queueType)
 
         localStorage.removeItem('user_id')
         localStorage.removeItem('expireTime')
@@ -77,14 +77,9 @@ const PerformanceSchedule = () => {
         navigate('/')
     }
 
-    const removeAllowUser = async (user_id, queueType) => {
+    const removeAllowUser = async (queueType) => {
         try {
-            const body = {
-                userId: user_id,
-                queueType: queueType
-            }
-
-            const response = await auth.cancelQueue(body)
+            const response = await auth.cancelQueue({ queueType })
             const data = response.data
 
             if (data) {
@@ -107,13 +102,8 @@ const PerformanceSchedule = () => {
             return
         }
 
-        const body = {
-            userId: user_id,
-            queueType: reserveQueueType.split(":")[0]
-        }
-
         try {
-            const response = await auth.tokenValidation(body, token)
+            const response = await auth.tokenValidation({ queueType: reserveQueueType.split(":")[0] }, token)
 
             if (!response.data) {
                 alert("잘못된 인증입니다.")

@@ -125,10 +125,10 @@ const Performance = () => {
         }
     }, [venueId]);
 
-    const createQueueCookieWithRetry = async (queueType, userId) => {
+    const createQueueCookieWithRetry = async (queueType) => {
         for (let attempt = 1; attempt <= MAX_COOKIE_RETRY; attempt++) {
             try {
-                await auth.createQueueCookie(queueType, userId);
+                await auth.createQueueCookie(queueType);
                 return;
             } catch (err) {
                 console.error(`쿠키 발급 시도 ${attempt}/${MAX_COOKIE_RETRY} 실패:`, err);
@@ -154,12 +154,7 @@ const Performance = () => {
         const queueType = `performance_${performance_id}`;
     
         try {
-            const body = {
-                queueType: queueType,
-                userId: userInfo?.username
-            };
-    
-            const response = await auth.register(body);
+            const response = await auth.register({ queueType });
             const data = response.data;
     
             switch (data) {
@@ -209,10 +204,21 @@ const Performance = () => {
 
         const queueType = reserveQueueType.split(":")[0];
 
-        // 아이디에 쓸 수 있는 ^ 같은 문자는 그대로 넣으면 서버가 잘못된 주소로 거절하므로 인코딩한다
-        const params = new URLSearchParams({ queueType, userId });
-        const sse = new EventSource(`${QUEUE_BASE_URL}/queue/stream?${params}`);
+        // EventSource는 헤더를 보낼 수 없어 로그인 토큰을 쿠키로 보낸다
+        const params = new URLSearchParams({ queueType });
+        const sse = new EventSource(`${QUEUE_BASE_URL}/queue/stream?${params}`, { withCredentials: true });
         let reconnectTimer;
+
+        const reconnect = () => {
+            // 다른 탭에서 로그아웃했으면 쿠키가 없어 계속 거절되므로 다시 로그인하게 한다.
+            // 기다리는 동안 만료된 토큰은 서버가 받아 주므로, 예약 서버에 갱신을 요청하지 않는다
+            if (!Cookies.get("accessToken")) {
+                alert("로그인이 만료되었습니다. 다시 로그인해주세요.");
+                navigate('/login');
+                return;
+            }
+            setSseRetryCount((count) => count + 1);
+        };
 
         sse.onopen = () => console.log("SSE 연결 성공!");
 
@@ -237,7 +243,7 @@ const Performance = () => {
         sse.addEventListener("confirmed", async () => {
             try {
                 localStorage.removeItem("is_waiting");
-                await createQueueCookieWithRetry(queueType, userId);
+                await createQueueCookieWithRetry(queueType);
                 localStorage.setItem('expireTime', readTokenExpireAt(userId));
                 setConfirmed(true);
 
@@ -270,10 +276,7 @@ const Performance = () => {
                 // 끊긴 연결은 브라우저가 다시 연결하지만, 502처럼 200이 아닌 응답을 받으면 포기하므로 직접 연결한다.
                 // 서버가 복구되는 순간 요청이 몰리지 않도록 사람마다 다르게 기다린다
                 if (sse.readyState === EventSource.CLOSED) {
-                    reconnectTimer = setTimeout(
-                        () => setSseRetryCount((count) => count + 1),
-                        SSE_RECONNECT_DELAY_MS * (1 + Math.random())
-                    );
+                    reconnectTimer = setTimeout(reconnect, SSE_RECONNECT_DELAY_MS * (1 + Math.random()));
                 }
                 return;
             }
@@ -308,8 +311,7 @@ const Performance = () => {
         }
 
         try {
-            const body = { userId: currentUserId, queueType: currentQueueType };
-            const response = await auth.cancelQueue(body);
+            const response = await auth.cancelQueue({ queueType: currentQueueType });
 
             if (!response.data) {
                 alert("대기열 삭제 실패");
@@ -340,7 +342,7 @@ const Performance = () => {
             try {
                 // move-to-tail 완료를 기다린 뒤 SSE를 연결해야
                 // init(update)이 밀린 뒤의 순번을 앵커로 전달함
-                await auth.moveToTail(queueType, savedUserId);
+                await auth.moveToTail(queueType);
             } catch (err) {
                 // 실패 시 옛 순번 유지 (안전한 방향) — SSE init이 현재 상태를 재동기화
                 console.error("move-to-tail 실패, 기존 순번 유지:", err);

@@ -114,6 +114,12 @@ const LoginContextProvider = ({ children }) => {
       }
     }
 
+    // 로그인 토큰을 지운 뒤에는 대기열 서버가 취소를 받지 않으므로, 예매 중이었다면 자리를 먼저 반납한다
+    if (localStorage.getItem('expireTime')) {
+      const queueType = localStorage.getItem('reserve_queue_type')?.split(':')[0];
+      await auth.cancelQueue({ queueType }).catch(() => {});
+    }
+
     alert("로그아웃 되었습니다.");
     logoutSetting();
     navigate("/");
