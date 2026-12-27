@@ -160,9 +160,9 @@ const Performance = () => {
             switch (data) {
                 // WAIT: 대기열 진입 후 SSE로 순번 갱신
                 // ALLOW: 즉시 참가열 진입 → SSE init이 곧바로 confirmed를 보내 예매 페이지로 이동
+                // 입장하면 30초 안에 토큰을 받아야 하므로, SSE 연결을 막는 alert을 띄우지 않고 바로 대기 화면으로 넘어간다
                 case "REGISTERED_WAIT":
                 case "REGISTERED_ALLOW":
-                    alert(`${userInfo?.username}님, 대기열 등록 완료!`);
                     const fullQueueType = queueType + ":user-queue:wait";
     
                     setPerformanceId(performance_id);
