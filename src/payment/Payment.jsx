@@ -79,7 +79,9 @@ const Payment = () => {
         };
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const price = (seatsInfo?.seatAmount ?? 0) * (seatsInfo?.personCount ?? 0);
+    // 인원 수보다 적은 좌석을 고를 수 있으므로 서버와 같이 좌석 수로 계산한다
+    const seatCount = seatsInfo?.seats?.length ?? 0;
+    const price = (seatsInfo?.seatAmount ?? 0) * seatCount;
     const discount = useReward ? Math.min(userInfo?.reward ?? 0, price) : 0;
     const finalPrice = price - discount;
 
@@ -93,6 +95,13 @@ const Payment = () => {
         localStorage.removeItem('user_id');
         localStorage.removeItem('expireTime');
         if (userId) Cookies.remove(`reserve-user-access-cookie-${userId}`);
+    };
+
+    // 좌석 화면은 가격을 직접 조회하지 않으므로 돌아갈 때도 가격을 넘겨준다
+    const backToSeatSelection = () => {
+        navigate(`/seat/${seatsInfo.queueType}/${seatsInfo.performanceScheduleId}`, {
+            state: { seatAmount: seatsInfo.seatAmount },
+        });
     };
 
     const handlePayment = async () => {
@@ -123,7 +132,7 @@ const Payment = () => {
                 alert("선점 시간이 만료됐습니다. 좌석을 다시 선택해주세요.");
                 // hold가 이미 없으므로 release 불필요
                 paymentDoneRef.current = true;
-                navigate(`/seat/${seatsInfo.queueType}/${seatsInfo.performanceScheduleId}`);
+                backToSeatSelection();
             } else if (code === 'NOT_ENOUGH_CREDIT') {
                 alert("잔액이 부족합니다. 다시 시도해주세요.");
             } else {
@@ -175,7 +184,7 @@ const Payment = () => {
                             </div>
                             <div className="payment-row">
                                 <span className="payment-label">좌석 금액</span>
-                                <span className="payment-value">{seatsInfo?.seatAmount?.toLocaleString()}원 × {seatsInfo?.personCount}</span>
+                                <span className="payment-value">{seatsInfo?.seatAmount?.toLocaleString()}원 × {seatCount}</span>
                             </div>
                         </div>
                     </div>
@@ -221,7 +230,7 @@ const Payment = () => {
                             </p>
                             <button
                                 className="payment-submit-btn"
-                                onClick={() => navigate(`/seat/${seatsInfo.queueType}/${seatsInfo.performanceScheduleId}`)}
+                                onClick={backToSeatSelection}
                             >
                                 좌석 다시 선택
                             </button>
