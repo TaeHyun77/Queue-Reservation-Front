@@ -123,6 +123,11 @@ const PerformanceSchedule = () => {
 
         } catch (error) {
             console.error('토큰 검증 중 에러 발생 : ', error)
+
+            // 인터넷이 끊기거나 대기열 서버에 오류(Redis 장애 등)가 나서 확인하지 못했을 뿐이면, 이미 입장한 사람을 내보내지 않는다.
+            // 좌석을 조회하고 선점할 때 예약 서버가 입장 토큰을 다시 검사한다
+            if (error.code === 'ERR_NETWORK' || error.response?.status >= 500) return
+
             navigate('/')
         }
     }
