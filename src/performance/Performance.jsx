@@ -68,6 +68,7 @@ const CountdownButton = ({ openAt, onReserve }) => {
 
 const MAX_COOKIE_RETRY = 3;
 const COOKIE_RETRY_DELAY_MS = 1000;
+const SSE_RECONNECT_DELAY_MS = 3000;
 
 // 대기열 관련 로컬 상태(스토리지 + 접속 쿠키) 정리. 예매 취소와 서버측 만료·취소 처리에서 공통 사용
 const clearQueueStorage = (userId) => {
@@ -103,6 +104,7 @@ const Performance = () => {
     const [isWaiting, setIsWaiting] = useState(false);
     const [ranking, setRanking] = useState(null);
     const [confirmed, setConfirmed] = useState(false);
+    const [sseRetryCount, setSseRetryCount] = useState(0); // 바뀌면 SSE를 새로 연결한다
 
     // 접속 시 받은 앵커. moved 이벤트의 절대 커서로 rank = R0 - (A - A0)를 계산한다.
     // 리스너 클로저가 최신 값을 참조해야 하므로 state가 아닌 ref로 관리
@@ -210,6 +212,7 @@ const Performance = () => {
         // 아이디에 쓸 수 있는 ^ 같은 문자는 그대로 넣으면 서버가 잘못된 주소로 거절하므로 인코딩한다
         const params = new URLSearchParams({ queueType, userId });
         const sse = new EventSource(`${QUEUE_BASE_URL}/queue/stream?${params}`);
+        let reconnectTimer;
 
         sse.onopen = () => console.log("SSE 연결 성공!");
 
@@ -259,10 +262,19 @@ const Performance = () => {
         });
 
         // EventSource는 연결 레벨 오류도 error로 디스패치하지만 이때는 data가 없음.
-        // 연결 오류는 자동 재연결(백엔드 init이 앵커를 재전송)에 맡기고, 서버가 보낸 error 이벤트만 종료 처리
+        // 연결 오류는 다시 연결하고(백엔드 init이 앵커를 재전송), 서버가 보낸 error 이벤트만 종료 처리
         sse.addEventListener("error", (event) => {
             if (!event.data) {
-                console.error("SSE 연결 오류, 자동 재연결 대기");
+                console.error("SSE 연결 오류, 다시 연결합니다");
+
+                // 끊긴 연결은 브라우저가 다시 연결하지만, 502처럼 200이 아닌 응답을 받으면 포기하므로 직접 연결한다.
+                // 서버가 복구되는 순간 요청이 몰리지 않도록 사람마다 다르게 기다린다
+                if (sse.readyState === EventSource.CLOSED) {
+                    reconnectTimer = setTimeout(
+                        () => setSseRetryCount((count) => count + 1),
+                        SSE_RECONNECT_DELAY_MS * (1 + Math.random())
+                    );
+                }
                 return;
             }
 
@@ -275,8 +287,11 @@ const Performance = () => {
             sse.close();
         });
 
-        return () => sse.close();
-    }, [isWaiting, confirmed, userId, reserveQueueType, performanceId, venueId, navigate, handleExpired]);
+        return () => {
+            clearTimeout(reconnectTimer);
+            sse.close();
+        };
+    }, [isWaiting, confirmed, userId, reserveQueueType, performanceId, venueId, navigate, handleExpired, sseRetryCount]);
 
     const handleCancelQueue = async () => {
         const confirm = window.confirm("예매를 취소하시겠습니까?");
